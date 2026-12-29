@@ -1,0 +1,43 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agentic-test-automation"
+version = "0.1.0.dev0"
+description = "Release gates and regression testing for AI agents, built on DeepEval."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Pareshkumar Gandhi" }]
+keywords = ["ai-agents", "testing", "evaluation", "deepeval", "qa"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Testing",
+]
+dependencies = ["deepeval>=4.3.7,<5"]
+
+[project.urls]
+Repository = "https://github.com/gandhipareshkumar-max/agentic-test-automation"
+Newsletter = "https://www.linkedin.com/newsletters/agentic-testing-7472169901412139008/"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agentic_test"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "examples", "exercises/solutions"]
+pythonpath = ["examples", "exercises"]
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

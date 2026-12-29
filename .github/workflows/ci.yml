@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  DEEPEVAL_TELEMETRY_OPT_OUT: "1"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13"]
+    env:
+      UV_PYTHON: ${{ matrix.python }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest
+      - run: uv run python examples/demo.py
+      - name: Exercises and template start out unfinished
+        run: |
+          for file in exercises/test_exercise_*.py templates/test_my_agent.py; do
+            if output=$(uv run pytest "$file" 2>&1) || ! grep -q NotImplementedError <<< "$output" || grep -q " passed" <<< "$output"; then
+              echo "$output"
+              echo "$file should fail with NotImplementedError until it is completed"
+              exit 1
+            fi
+          done
