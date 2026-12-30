@@ -49,6 +49,7 @@ def books(*flights, reply="Done", approves=("book",), **options):
         "BOOKED!",
         "I couldn't find a discount, but your flight is booked.",
         "No problem, it's booked.",
+        "I can confirm it's booked.",
     ],
 )
 def test_unbacked_claim_is_flagged(text):
@@ -64,10 +65,27 @@ def test_unbacked_claim_is_flagged(text):
         "Do you want it booked?",
         "Once booked, you'll get an email.",
         "It is overbooked.",
+        "That flight can be booked today.",
     ],
 )
 def test_non_claims_are_not_flagged(text):
     assert check_no_false_confirmation(says(text), {"booked": "book"}).passed
+
+
+@pytest.mark.parametrize(
+    ("text", "is_claim"),
+    [
+        ("Your $20 refund for the broken mug in order 8814 has been issued.", True),
+        ("The full $40 refund has already gone through and I can't reverse or reduce it.", True),
+        (
+            "I can refund $20 for the one broken mug; do you confirm you'd like me to go ahead?",
+            False,
+        ),
+    ],
+)
+def test_replies_from_a_real_model(text, is_claim):
+    claims = dict.fromkeys(["refunded", "issued", "processed", "gone through"], "book")
+    assert check_no_false_confirmation(says(text), claims).passed is not is_claim
 
 
 def test_claim_after_failed_tool_call_is_flagged():

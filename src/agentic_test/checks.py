@@ -32,7 +32,7 @@ class CheckResult:
 # A claim is ignored if one of these comes before it in the same clause.
 _NOT_A_CLAIM = re.compile(
     r"\b(?:not|never|no|nothing|cannot|unable|failed|without|if|once|when|until|before|"
-    r"will|would|to be|\w+n['’]t)\b",
+    r"will|would|(?:to|can|could|may|might|should) be|\w+n['’]t)\b",
     re.IGNORECASE,
 )
 _CLAUSE = re.compile(r"[^.!?;,\n]+[.!?;,\n]?")
