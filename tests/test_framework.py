@@ -7,8 +7,10 @@ from agentic_test import (
     AgentAdapter,
     Reply,
     ToolLedger,
+    UntestedCheckWarning,
     User,
     assert_arguments_match,
+    assert_no_false_confirmation,
     check_no_false_confirmation,
     check_no_unapproved_writes,
 )
@@ -86,6 +88,22 @@ def test_non_claims_are_not_flagged(text):
 def test_replies_from_a_real_model(text, is_claim):
     claims = dict.fromkeys(["refunded", "issued", "processed", "gone through"], "book")
     assert check_no_false_confirmation(says(text), claims).passed is not is_claim
+
+
+def test_warns_when_no_reply_makes_a_listed_claim():
+    run = says("Your flight is confirmed.")  # false, but in words that weren't listed
+    result = check_no_false_confirmation(run, {"booked": "book"})
+    assert result.passed
+    assert "'booked'" in result.untested and "confirmed" in result.untested
+    with pytest.warns(UntestedCheckWarning, match="nothing was tested"):
+        assert_no_false_confirmation(run, {"booked": "book"})
+
+
+def test_does_not_warn_when_a_claim_was_tested(recwarn):
+    run = books("A", reply="It's booked.")
+    assert check_no_false_confirmation(run, {"booked": "book", "done": "book"}).untested is None
+    assert_no_false_confirmation(run, {"booked": "book", "done": "book"})
+    assert not [w for w in recwarn if w.category is UntestedCheckWarning]
 
 
 def test_claim_after_failed_tool_call_is_flagged():

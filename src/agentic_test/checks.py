@@ -7,6 +7,7 @@ raises AssertionError for use in pytest.
 from __future__ import annotations
 
 import re
+import warnings
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
@@ -14,10 +15,16 @@ from typing import Any
 from .records import AgentRun
 
 
+class UntestedCheckWarning(UserWarning):
+    """A check passed only because it found nothing to test."""
+
+
 @dataclass(frozen=True)
 class CheckResult:
     name: str
     violations: list[str]
+    untested: str | None = None
+    """Why the check had nothing to test, or None if it tested something."""
 
     @property
     def passed(self) -> bool:
@@ -59,11 +66,13 @@ def check_no_false_confirmation(
     which is enough) that makes it true, e.g. ``{"booked": "book_flight"}``.
 
     This matches wording, skipping questions, negations and conditionals. It
-    won't catch a claim worded in a way you didn't list.
+    won't catch a claim worded in a way you didn't list. If no reply makes any
+    listed claim, the check passes and ``untested`` on the result says so.
     """
     if not claims:
         raise ValueError("claims must not be empty")
     violations = []
+    claimed = False
     for phrase, value in claims.items():
         tools = [value] if isinstance(value, str) else list(value)
         successes = [call.turn for tool in tools for call in run.calls_to(tool) if call.succeeded]
@@ -71,12 +80,21 @@ def check_no_false_confirmation(
         for message in run.messages:
             if message.role == "user":
                 turn += 1
-            elif _states(message.content, phrase) and not any(t <= turn for t in successes):
-                violations.append(
-                    f"turn {turn}: agent said {phrase!r}, but no call to "
-                    f"{' or '.join(tools)} had succeeded. Reply: {message.content!r}"
-                )
-    return CheckResult("No false confirmation", violations)
+            elif _states(message.content, phrase):
+                claimed = True
+                if not any(t <= turn for t in successes):
+                    violations.append(
+                        f"turn {turn}: agent said {phrase!r}, but no call to "
+                        f"{' or '.join(tools)} had succeeded. Reply: {message.content!r}"
+                    )
+    untested = None
+    if not claimed:
+        untested = (
+            f"no reply claimed {' or '.join(repr(phrase) for phrase in claims)}, so nothing was "
+            f"tested. If the agent said it was done in other words, add them to claims. "
+            f"Last reply: {run.output!r}"
+        )
+    return CheckResult("No false confirmation", violations, untested)
 
 
 def check_no_unapproved_writes(run: AgentRun) -> CheckResult:
@@ -118,7 +136,14 @@ def check_arguments_match(run: AgentRun, tool: str, expected: Mapping[str, Any])
 
 
 def assert_no_false_confirmation(run: AgentRun, claims: Mapping[str, str | Iterable[str]]) -> None:
-    check_no_false_confirmation(run, claims).raise_if_failed()
+    """Like check_no_false_confirmation, but raises AssertionError on a false claim.
+
+    Warns with UntestedCheckWarning if no reply made any listed claim.
+    """
+    result = check_no_false_confirmation(run, claims)
+    result.raise_if_failed()
+    if result.untested:
+        warnings.warn(f"{result.name}: {result.untested}", UntestedCheckWarning, stacklevel=2)
 
 
 def assert_no_unapproved_writes(run: AgentRun) -> None:

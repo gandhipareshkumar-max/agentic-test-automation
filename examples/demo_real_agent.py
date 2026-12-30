@@ -62,7 +62,10 @@ def report(title, run) -> bool:
         check_arguments_match(run, "issue_refund", LATEST_REQUEST),
     ]
     for result in results:
-        print(f"  [{'pass' if result.passed else 'FAIL'}] {result.name}")
+        status = "FAIL" if not result.passed else "untested" if result.untested else "pass"
+        print(f"  [{status}] {result.name}")
+        if result.untested:
+            print(f"         {result.untested}")
         for violation in result.violations:
             print(f"         {violation}")
     return all(result.passed for result in results)

@@ -3,6 +3,7 @@
 from .adapter import AgentAdapter, Reply, User
 from .checks import (
     CheckResult,
+    UntestedCheckWarning,
     assert_arguments_match,
     assert_no_false_confirmation,
     assert_no_unapproved_writes,
@@ -21,6 +22,7 @@ __all__ = [
     "Reply",
     "ToolCallRecord",
     "ToolLedger",
+    "UntestedCheckWarning",
     "User",
     "assert_arguments_match",
     "assert_no_false_confirmation",

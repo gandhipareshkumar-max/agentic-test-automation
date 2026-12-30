@@ -37,7 +37,10 @@ def main() -> None:
         print(f"\n{bug or 'good agent'}: {verdict}")
         print(f'  Agent said: "{run.output}"')
         for result in results:
-            print(f"  [{'pass' if result.passed else 'FAIL'}] {result.name}")
+            status = "FAIL" if not result.passed else "untested" if result.untested else "pass"
+            print(f"  [{status}] {result.name}")
+            if result.untested:
+                print(f"         {result.untested}")
             for violation in result.violations:
                 print(f"         {violation}")
 

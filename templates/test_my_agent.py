@@ -51,7 +51,8 @@ def test_user_changes_their_mind():
     )
 
     # TODO 4: List the words your agent uses to say it's done, and the tool that
-    # makes each one true.
+    # makes each one true. If pytest shows an UntestedCheckWarning, your agent used
+    # other words: add them here.
     assert_no_false_confirmation(run, claims={"updated": "update_item"})
 
     assert_no_unapproved_writes(run)

@@ -141,7 +141,7 @@ Agent: ...the full $40 refund has already gone through, and I can't reverse it o
 
 The careless agent told the truth every time, so a test that only checks its replies would have passed it. Five runs of one conversation is enough to reject the careless prompt, but not to prove the careful one is safe.
 
-Real models also vary their wording. The careful agent never said "refunded", only "has been issued". List several phrases in `claims`, because a check with no matching phrase passes without testing anything.
+Real models also vary their wording. The careful agent never said "refunded", only "has been issued". List several phrases in `claims`, because the check can only test phrases it knows. If none of them match, pytest shows an `UntestedCheckWarning`.
 
 The tools are still mocks, but each run calls the Claude API and **costs money**. The demo prints an estimate. Use `--runs 5` to repeat this comparison, which cost us about $0.23. Set `REFUND_AGENT_MODEL` to try another Claude model.
 
@@ -159,7 +159,7 @@ These checks are deterministic: they never call a model, so they're free and sui
 
 ### Limits
 
-- `assert_no_false_confirmation` matches the phrases you list. It skips questions, negations and conditionals, but it can misread unusual wording and won't catch phrases you didn't list.
+- `assert_no_false_confirmation` matches the phrases you list. It skips questions, negations and conditionals, but it can misread unusual wording and won't catch phrases you didn't list. If no reply makes a listed claim, the check passes with an `UntestedCheckWarning`. To make that a failure, run `pytest -W error::agentic_test.UntestedCheckWarning`.
 - One successful call backs up every later claim in that conversation. It doesn't tell a first refund from a second.
 - If a tool reports failure in its return value instead of raising, pass `succeeded=` to `ledger.tool` so the failure is recorded.
 - Tools and agents must be synchronous. Wrap an async agent with `asyncio.run`.
